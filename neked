@@ -1,0 +1,289 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local function CreateUI()
+	if PlayerGui:FindFirstChild("UniNekCustomGUI") then
+		PlayerGui.UniNekCustomGUI:Destroy()
+	end
+
+	local ScreenGui = Instance.new("ScreenGui")
+	ScreenGui.Name = "UniNekCustomGUI"
+	ScreenGui.Parent = PlayerGui
+	ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local Frame = Instance.new("Frame")
+	Frame.Size = UDim2.new(0, 280, 0, 320)
+	Frame.Position = UDim2.new(0.05, 0, 0.3, 0)
+	Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+	Frame.BackgroundTransparency = 0.1
+	Frame.BorderSizePixel = 0
+	Frame.ZIndex = 10
+	Frame.ClipsDescendants = true
+	Frame.Parent = ScreenGui
+	Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+
+	local TitleFrame = Instance.new("Frame", Frame)
+	TitleFrame.Size = UDim2.new(1, 0, 0, 32)
+	TitleFrame.BackgroundTransparency = 1
+	TitleFrame.ZIndex = 11
+
+	local Title = Instance.new("TextLabel", TitleFrame)
+	Title.Text = "UniNek Control Panel"
+	Title.Size = UDim2.new(0.85, 0, 1, 0)
+	Title.Position = UDim2.new(0.05, 0, 0, 0)
+	Title.BackgroundTransparency = 1
+	Title.Font = Enum.Font.FredokaOne
+	Title.TextColor3 = Color3.fromRGB(90, 160, 255)
+	Title.TextStrokeTransparency = 0.4
+	Title.TextStrokeColor3 = Color3.fromRGB(10, 20, 40)
+	Title.TextScaled = true
+	Title.ZIndex = 12
+
+	local LockButton = Instance.new("TextButton", TitleFrame)
+	LockButton.Size = UDim2.new(0, 32, 0, 32)
+	LockButton.Position = UDim2.new(0.9, 0, 0, 0)
+	LockButton.BackgroundTransparency = 1
+	LockButton.Text = "🔓"
+	LockButton.Font = Enum.Font.GothamBold
+	LockButton.TextSize = 20
+	LockButton.TextColor3 = Color3.fromRGB(220, 220, 220)
+	LockButton.ZIndex = 12
+
+	local Divider = Instance.new("Frame", Frame)
+	Divider.Size = UDim2.new(1, -20, 0, 1)
+	Divider.Position = UDim2.new(0, 10, 0, 34)
+	Divider.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+
+	local dragging = false
+	local dragEnabled = true
+	local dragOffset
+
+	TitleFrame.InputBegan:Connect(function(input)
+		if dragEnabled and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = true
+			dragOffset = Vector2.new(input.Position.X - Frame.AbsolutePosition.X, input.Position.Y - Frame.AbsolutePosition.Y)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			Frame.Position = UDim2.new(0, input.Position.X - dragOffset.X, 0, input.Position.Y - dragOffset.Y)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+
+	LockButton.MouseButton1Click:Connect(function()
+		dragEnabled = not dragEnabled
+		LockButton.Text = dragEnabled and "🔓" or "🔒"
+		TweenService:Create(Title, TweenInfo.new(0.3), {
+			TextColor3 = dragEnabled and Color3.fromRGB(90, 160, 255) or Color3.fromRGB(180, 100, 255)
+		}):Play()
+	end)
+
+	local function createSlider(yPos, text, min, max, default, callback)
+		local f = Instance.new("Frame", Frame)
+		f.Size = UDim2.new(1, -20, 0, 50)
+		f.Position = UDim2.new(0, 10, 0, yPos)
+		f.BackgroundTransparency = 1
+
+		local label = Instance.new("TextLabel", f)
+		label.Size = UDim2.new(1, 0, 0, 20)
+		label.BackgroundTransparency = 1
+		label.Text = text .. " (" .. default .. ")"
+		label.Font = Enum.Font.GothamSemibold
+		label.TextColor3 = Color3.fromRGB(230, 230, 230)
+		label.TextSize = 13
+		label.TextXAlignment = Enum.TextXAlignment.Left
+
+		local bar = Instance.new("Frame", f)
+		bar.Size = UDim2.new(1, 0, 0, 6)
+		bar.Position = UDim2.new(0, 0, 0, 25)
+		bar.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+		bar.BorderSizePixel = 0
+		Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+		local fill = Instance.new("Frame", bar)
+		fill.BackgroundColor3 = Color3.fromRGB(90, 150, 255)
+		fill.BorderSizePixel = 0
+		fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+		Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+		local circle = Instance.new("Frame", bar)
+		circle.Size = UDim2.new(0, 16, 0, 16)
+		circle.Position = UDim2.new((default - min) / (max - min), -8, 0.5, -8)
+		circle.BackgroundColor3 = Color3.fromRGB(120, 180, 255)
+		circle.BorderSizePixel = 0
+		Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
+
+		local sliding = false
+		local function update(x)
+			local percent = math.clamp((x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+			local val = math.floor(min + (max - min) * percent)
+			fill:TweenSize(UDim2.new(percent, 0, 1, 0), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.05, true)
+			circle:TweenPosition(UDim2.new(percent, -8, 0.5, -8), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.05, true)
+			label.Text = text .. " (" .. val .. ")"
+			callback(val)
+		end
+
+		bar.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				sliding = true
+				update(i.Position.X)
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(i)
+			if sliding and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
+				update(i.Position.X)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				sliding = false
+			end
+		end)
+	end
+
+	local function createToggle(yPos, text, callback)
+		local f = Instance.new("Frame", Frame)
+		f.Size = UDim2.new(1, -20, 0, 40)
+		f.Position = UDim2.new(0, 10, 0, yPos)
+		f.BackgroundTransparency = 1
+
+		local label = Instance.new("TextLabel", f)
+		label.Size = UDim2.new(0.7, 0, 1, 0)
+		label.BackgroundTransparency = 1
+		label.Text = text
+		label.Font = Enum.Font.GothamSemibold
+		label.TextColor3 = Color3.fromRGB(230, 230, 230)
+		label.TextSize = 13
+		label.TextXAlignment = Enum.TextXAlignment.Left
+
+		local b = Instance.new("TextButton", f)
+		b.Size = UDim2.new(0.25, 0, 0.6, 0)
+		b.Position = UDim2.new(0.75, 0, 0.2, 0)
+		b.BackgroundColor3 = Color3.fromRGB(70, 70, 90)
+		b.Text = "OFF"
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 11
+		b.TextColor3 = Color3.fromRGB(200, 200, 200)
+		b.AutoButtonColor = false
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+
+		local s = false
+		b.MouseButton1Click:Connect(function()
+			s = not s
+			b.Text = s and "ON" or "OFF"
+			TweenService:Create(b, TweenInfo.new(0.2), {
+				BackgroundColor3 = s and Color3.fromRGB(90, 150, 255) or Color3.fromRGB(70, 70, 90)
+			}):Play()
+			callback(s)
+		end)
+	end
+
+	local humanoid = (LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()):WaitForChild("Humanoid")
+	createSlider(50, "WalkSpeed", 8, 200, humanoid.WalkSpeed, function(v) humanoid.WalkSpeed = v end)
+	createSlider(110, "JumpPower", 10, 300, humanoid.JumpPower, function(v) humanoid.JumpPower = v end)
+
+	local espFolder = Instance.new("Folder", workspace)
+	espFolder.Name = "UniNekESP"
+	local espConnections = {}
+
+	createToggle(170, "ESP Players", function(state)
+		for _, c in pairs(espConnections) do c:Disconnect() end
+		espConnections = {}
+		for _, v in pairs(espFolder:GetChildren()) do v:Destroy() end
+		if state then
+			local function updateESP()
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+						local root = plr.Character.HumanoidRootPart
+						local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+						if hum and hum.Health > 0 then
+							local tag = espFolder:FindFirstChild(plr.Name)
+							if not tag then
+								tag = Instance.new("BillboardGui")
+								tag.Name = plr.Name
+								tag.Adornee = root
+								tag.Size = UDim2.new(0, 200, 0, 60)
+								tag.AlwaysOnTop = true
+								tag.MaxDistance = 1000
+								tag.Parent = espFolder
+
+								local nameLabel = Instance.new("TextLabel", tag)
+								nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+								nameLabel.BackgroundTransparency = 1
+								nameLabel.Font = Enum.Font.FredokaOne
+								nameLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
+								nameLabel.TextStrokeTransparency = 0.3
+								nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 40, 30)
+								nameLabel.TextScaled = true
+								nameLabel.Text = plr.Name
+
+								local distLabel = Instance.new("TextLabel", tag)
+								distLabel.Size = UDim2.new(1, 0, 0.5, 0)
+								distLabel.Position = UDim2.new(0, 0, 0.5, 0)
+								distLabel.BackgroundTransparency = 1
+								distLabel.Font = Enum.Font.GothamMedium
+								distLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+								distLabel.TextStrokeTransparency = 0.4
+								distLabel.TextScaled = true
+								distLabel.Name = "Distance"
+							end
+							local distText = tag:FindFirstChild("Distance")
+							if distText and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+								local dist = math.floor((LocalPlayer.Character.HumanoidRootPart.Position - root.Position).Magnitude)
+								distText.Text = tostring(dist) .. " studs"
+							end
+						else
+							local tag = espFolder:FindFirstChild(plr.Name)
+							if tag then tag:Destroy() end
+						end
+					end
+				end
+			end
+			table.insert(espConnections, RunService.RenderStepped:Connect(updateESP))
+		end
+	end)
+
+	local infJump = false
+	createToggle(210, "Infinite Jump", function(state)
+		infJump = state
+	end)
+
+	UserInputService.JumpRequest:Connect(function()
+		if infJump and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+			LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+		end
+	end)
+
+	local ResetButton = Instance.new("TextButton", Frame)
+	ResetButton.Size = UDim2.new(1, -20, 0, 35)
+	ResetButton.Position = UDim2.new(0, 10, 0, 270)
+	ResetButton.BackgroundColor3 = Color3.fromRGB(90, 70, 120)
+	ResetButton.Text = "RESET CHARACTER"
+	ResetButton.Font = Enum.Font.GothamBold
+	ResetButton.TextSize = 14
+	ResetButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	ResetButton.AutoButtonColor = false
+	Instance.new("UICorner", ResetButton).CornerRadius = UDim.new(0, 8)
+	ResetButton.MouseButton1Click:Connect(function()
+		if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+			LocalPlayer.Character.Humanoid.Health = 0
+		end
+	end)
+end
+
+CreateUI()
+LocalPlayer.CharacterAdded:Connect(function()
+	task.wait(1)
+	CreateUI()
+end)
